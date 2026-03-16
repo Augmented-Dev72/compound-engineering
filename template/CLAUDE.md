@@ -7,7 +7,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 - **This File (CLAUDE.md)**: Universal project rules loaded for every interaction
 - **Subdirectory CLAUDE.md files**: Context-specific patterns loaded automatically when working in those directories
 - **docs/ Directory**: Deep-dive documentation (architecture, gotchas, business context)
-- **Skills**: On-demand workflows via `/skill-name`
+- **Skills**: `/commit`, `/tdd`, `/pr`, `/new-adr`, `/write-verified-plan`, `/sprint-planning`, `/compound-review`, `/session-summary`, `/consolidate-memory`, `/compound-audit`
 
 ## Project Overview
 
@@ -118,6 +118,22 @@ Use **emoji + conventional commit** format:
 
 **Format**: `<emoji> <type>(<optional-scope>): <description>`
 
+## Verification Framework
+
+When using `/write-verified-plan`, a `.verification/matrix.md` file tracks acceptance criteria to test evidence. Hooks enforce:
+- **Commit gate**: blocks `git commit` when ACs are PENDING or FAIL
+- **Agent gate**: warns when agents complete with unresolved ACs
+
+Status values: `PENDING` (blocking), `FAIL` (blocking), `PASS`, `VERIFIED`, `DEFERRED` (non-blocking).
+
+No matrix file = no enforcement. The system is opt-in via `/write-verified-plan`.
+
+## Architecture Decisions
+
+Significant decisions are captured as Architecture Decision Records in `docs/decisions/`.
+- Use `/new-adr` to create a new record from conversation context
+- See `docs/decisions/_index.md` for the full index
+
 ## Documentation Index
 
 | Resource                                                                 | Content                     | When to Use               |
@@ -125,5 +141,6 @@ Use **emoji + conventional commit** format:
 | [docs/INDEX.md](docs/INDEX.md)                                           | Central doc registry        | Finding relevant docs     |
 | [docs/compound-engineering-guide.md](docs/compound-engineering-guide.md) | System philosophy and usage | Understanding the tooling |
 | [docs/reference/known-gotchas.md](docs/reference/known-gotchas.md)       | Platform-specific pitfalls  | Avoiding known issues     |
+| [docs/decisions/_index.md](docs/decisions/_index.md)                   | Architecture Decision Records  | Checking past decisions |
 
 <!-- TODO: Add project-specific documentation links -->
