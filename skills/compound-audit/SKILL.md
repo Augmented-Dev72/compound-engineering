@@ -20,6 +20,9 @@ Perform a comprehensive audit of your compound engineering system. Run monthly t
    | Session files | Unconsolidated sessions | `.claude/sessions/` |
    | MCP servers | Tool integrations | `.mcp.json` |
    | Config | Compound config | `.compound.json` |
+   | Verification matrix | AC tracking | `.verification/matrix.md` |
+   | ADRs | Decision records | `docs/decisions/ADR-*.md` |
+   | Feature flags | Enabled features | `.compound.json` → `features` |
 
 2. **Health checks** — For each category, assess:
 
@@ -48,6 +51,19 @@ Perform a comprehensive audit of your compound engineering system. Run monthly t
    - Are there stale MEMORY.md entries (> 3 months without validation)?
    - Are there unconsolidated session files waiting to be processed?
    - Is MEMORY.md approaching its line limit?
+
+   **Verification:**
+   - Does `.verification/matrix.md` exist on the current branch?
+   - Are there stale PENDING entries (older than the last commit)?
+   - Is `.verification/` in `.gitignore`?
+
+   **ADRs:**
+   - Are there decisions made in session summaries that don't have corresponding ADRs?
+   - Are any ADRs in "Proposed" status for more than 2 weeks?
+
+   **Feature Flags:**
+   - Are all features in `.compound.json` intentionally configured?
+   - Are there hooks referencing features that are disabled?
 
 3. **Gap analysis** — Identify what's missing:
 
