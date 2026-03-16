@@ -24,7 +24,7 @@ This skill reads from `.compound.json` for project-specific overrides:
 ## Steps
 
 1. **Identify changes** — Determine the base branch and diff:
-   - Read `compoundReview.baseBranch` from `.compound.json` (default: `main`)
+   - Read `compoundReview.baseBranch` from `.compound.json`. If not set, fall back to `project.defaultBranch`. If neither is set, default to `main`.
    - Run `git diff <baseBranch>...HEAD --name-only` to list changed files
    - Run `git diff <baseBranch>...HEAD` to get the full diff
    - If no changes found, inform user and exit
