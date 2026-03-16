@@ -81,12 +81,18 @@ Skills are executable workflows. Invoke them with `/skill-name` in the Claude Co
 
 ### Plugin Skills (from compound-engineering)
 
-| Skill                 | Purpose                                            | When to Use                             |
-| --------------------- | -------------------------------------------------- | --------------------------------------- |
-| `/compound-review`    | Multi-perspective parallel code review (8 lenses)  | After feature completion, before PR     |
-| `/session-summary`    | Capture learnings + compound engineering checklist | End of every coding session             |
-| `/consolidate-memory` | Weekly memory consolidation                        | Weekly hygiene (promotes session notes) |
-| `/compound-audit`     | Monthly system health check                        | Monthly hygiene                         |
+| Skill                   | Purpose                                            | When to Use                             |
+| ----------------------- | -------------------------------------------------- | --------------------------------------- |
+| `/compound-review`      | Multi-perspective parallel code review (8 lenses)  | After feature completion, before PR     |
+| `/session-summary`      | Capture learnings + compound engineering checklist | End of every coding session             |
+| `/consolidate-memory`   | Weekly memory consolidation                        | Weekly hygiene (promotes session notes) |
+| `/compound-audit`       | Monthly system health check                        | Monthly hygiene                         |
+| `/commit`               | Guided commit workflow with emoji format           | Ready to commit changes                 |
+| `/tdd`                  | Red-Green-Refactor TDD cycle                       | Before writing production code          |
+| `/pr`                   | Create pull request with compound review           | Feature complete, ready for review      |
+| `/new-adr`              | Create Architecture Decision Record from context   | After a significant design decision     |
+| `/write-verified-plan`  | Implementation plan with AC verification matrix    | Planning any feature with code changes  |
+| `/sprint-planning`      | Plan a sprint from stories and strategic docs      | Sprint kickoff                          |
 
 ### Plugin Skills (from superpowers)
 
@@ -94,8 +100,6 @@ Skills are executable workflows. Invoke them with `/skill-name` in the Claude Co
 | -------------- | -------------------------------------- | ------------------------------------ |
 | `/new-doc`     | Create new documentation with metadata | Documenting a new feature or pattern |
 | `/update-docs` | Update existing documentation          | When docs need new information       |
-| `/pr`          | Create pull request                    | Feature complete, ready for review   |
-| `/commit`      | Guided commit workflow                 | Ready to commit changes              |
 
 ### Project-Local Skills
 
@@ -183,6 +187,116 @@ This costs roughly the same wall-clock time as a single reviewer, but covers 8x 
 
 ---
 
+## Verification Framework
+
+The verification framework enforces traceability between acceptance criteria and test evidence. It's designed to be lightweight when you don't need it and enforceable when you do.
+
+### How It Works
+
+When you run `/write-verified-plan`, the skill creates two artifacts:
+
+1. **Implementation Plan** — the feature design, broken into tasks
+2. **Verification Matrix** (`.verification/matrix.md`) — a table linking each AC to its test file, test name, and current status
+
+The matrix is gitignored — it's ephemeral per branch and rebuilt each time you start a feature.
+
+### AC Types
+
+| Type        | Description                                         |
+| ----------- | --------------------------------------------------- |
+| `AUTO-TEST` | Verified by a unit or integration test              |
+| `MANUAL`    | Requires human verification (UI, UX, data checks)  |
+| `CONFIG`    | Verified by config inspection or deployment check   |
+
+### Status Values
+
+| Status     | Meaning                          | Blocks Commit? |
+| ---------- | -------------------------------- | -------------- |
+| `PENDING`  | Not yet verified                 | Yes            |
+| `FAIL`     | Test written, failing            | Yes            |
+| `PASS`     | Test passing                     | No             |
+| `VERIFIED` | Manually verified                | No             |
+| `DEFERRED` | Acknowledged, tracked elsewhere  | No             |
+
+### Hook Integration
+
+Two hooks enforce the matrix:
+
+**Commit gate** (`PreToolUse: Bash`): Intercepts `git commit` and blocks when any AC is PENDING or FAIL. Prints the blocking rows so you know exactly what's unresolved.
+
+**Agent gate** (`SubagentStop`): Warns when a subagent (apex-expert, lwc-expert) completes with unresolved ACs in the matrix. The warning is informational — it doesn't block, but it prompts you to address gaps before moving on.
+
+### Opting Out
+
+No `.verification/matrix.md` file = no enforcement. The hooks exit cleanly when the file is absent. The system is entirely opt-in — use it for features with formal ACs, skip it for exploratory or chore work.
+
+---
+
+## TDD Cycle
+
+Test-driven development is enforced via the `/tdd` skill, which locks in the RED→GREEN→REFACTOR sequence.
+
+### The Three Phases
+
+**RED** — Write a failing test first. The test defines the expected behavior before any production code exists. Run the test suite to confirm it fails for the right reason (missing implementation, not a syntax error).
+
+**GREEN** — Write the minimum production code to make the test pass. Resist the urge to generalize or refactor at this stage — just make it green.
+
+**REFACTOR** — Clean up both test and production code. Improve naming, extract duplication, simplify logic. The test suite is your safety net — run it after every change.
+
+### Why This Order Matters
+
+Writing tests after production code produces tests that verify what the code does, not what it should do. Tests written first force you to think about the interface before the implementation — this consistently produces simpler, more usable APIs.
+
+The `/tdd` skill enforces this by running the test suite at each gate and refusing to proceed unless the gate is met (RED fails for the right reason, GREEN passes, REFACTOR still passes).
+
+### After GREEN: The Review Phase
+
+The `/tdd` skill includes a REVIEW phase between GREEN and REFACTOR. After the test passes:
+
+1. Check for shared utilities that could replace inline code
+2. Verify import shapes against actual source files (not memory)
+3. Flag any patterns that violate project conventions
+
+This review is not optional — it's the step that catches "looks correct, crashes at runtime" bugs that purely syntactic review misses.
+
+---
+
+## ADR System
+
+Architecture Decision Records (ADRs) capture significant decisions: what was decided, why, what alternatives were rejected, and what consequences follow.
+
+### When to Write an ADR
+
+Write an ADR when a decision is:
+- **Hard to reverse** — changing this later would require significant rework
+- **Non-obvious** — a future developer (or AI) would reasonably wonder "why did they do it this way?"
+- **Architectural** — affects multiple components, layers, or teams
+
+Skip ADRs for: local implementation choices, style preferences, decisions that can be changed in an afternoon.
+
+### Workflow
+
+1. Make the decision (or identify that one needs to be made)
+2. Run `/new-adr` in Claude Code
+3. The skill extracts the decision from the conversation, drafts the ADR, and asks you to review
+4. After approval, it saves the file to `docs/decisions/ADR-NNNN-<slug>.md` and updates `docs/decisions/_index.md`
+
+### Template Structure
+
+Each ADR follows the template in `docs/decisions/TEMPLATE.md`:
+
+- **Context** — the problem forcing a decision
+- **Decision** — what was chosen
+- **Alternatives Considered** — what was rejected and why
+- **Consequences** — what becomes easier or harder
+
+### Finding Past Decisions
+
+`docs/decisions/_index.md` is the navigable index. Before proposing an architectural change, check the index — there may be an ADR explaining why the current approach was chosen.
+
+---
+
 ## Memory System
 
 The memory system has three tiers, each with a different lifecycle:
@@ -260,15 +374,48 @@ Every contribution compounds. A skill you write today will be used in hundreds o
 
 <!-- TODO: Fill in your system's actual inventory as it grows -->
 
-| Component       | Count   | Key Items                                                                   |
-| --------------- | ------- | --------------------------------------------------------------------------- |
-| CLAUDE.md files | 1       | root (add subdirectory files as your project grows)                         |
-| Skills          | 0 local | Plugin skills: compound-review, session-summary, consolidate-memory, etc.   |
-| Hooks           | 0 local | Plugin hooks: emoji commit, format-on-edit, audio alert, session cleanup    |
-| Agents          | 2       | debug-detective, code-reviewer                                              |
-| MCP Servers     | 0       | <!-- TODO: Add your MCP servers here -->                                    |
-| Documentation   | 4       | INDEX.md, compound-engineering-guide.md, known-gotchas.md, WorkingMemory.md |
-| Memory entries  | 0       | MEMORY.md starts empty — grows with each `/session-summary`                 |
+| Component       | Count    | Key Items                                                                                            |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| CLAUDE.md files | 1        | root (add subdirectory files as your project grows)                                                  |
+| Skills          | 11       | commit, tdd, pr, new-adr, write-verified-plan, sprint-planning, compound-review, session-summary, consolidate-memory, compound-audit, new-doc |
+| Hooks           | 6        | emoji commit, format-on-edit, audio alert, session cleanup, verification commit gate, agent gate     |
+| Agents          | 3        | debug-detective, code-reviewer, technical-architect                                                  |
+| MCP Servers     | 0        | <!-- TODO: Add your MCP servers here -->                                                             |
+| Documentation   | 4        | INDEX.md, compound-engineering-guide.md, known-gotchas.md, WorkingMemory.md                         |
+| Memory entries  | 0        | MEMORY.md starts empty — grows with each `/session-summary`                                          |
+
+---
+
+## Quick Reference Card
+
+### Start of Session
+```
+1. Check WorkingMemory.md for outstanding items
+2. Start on a feature branch in a worktree
+3. Run /write-verified-plan for any story with formal ACs
+```
+
+### During Development
+```
+/tdd                 → RED→GREEN→REFACTOR with gate verification
+/compound-review     → 8-lens parallel review before PR
+/new-adr             → Capture a significant architectural decision
+```
+
+### End of Session
+```
+/session-summary     → Capture learnings + compound checklist
+/pr                  → Create PR with review and verification checks
+/consolidate-memory  → Weekly: promote session learnings to permanent docs
+/compound-audit      → Monthly: system health check
+```
+
+### When Something Breaks
+```
+Spawn debug-detective agent → Root cause analysis
+Check docs/reference/known-gotchas.md → Known platform pitfalls
+Check docs/decisions/_index.md → Past architectural decisions
+```
 
 ---
 
