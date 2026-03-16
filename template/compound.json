@@ -1,0 +1,51 @@
+{
+  "version": "2.0",
+
+  "features": {
+    "tdd": true,
+    "verification": true,
+    "sprintPlanning": false,
+    "prWorkflow": true,
+    "adr": true
+  },
+
+  "project": {
+    "defaultBranch": "main",
+    "testCommand": "",
+    "buildCommand": "",
+    "lintCommand": ""
+  },
+
+  "postEdit": {
+    "rules": [],
+    "autoTest": {
+      "enabled": false,
+      "match": "",
+      "excludeMatch": "__tests__|test|spec",
+      "testDiscovery": "sibling-dir",
+      "testDirName": "__tests__",
+      "testSuffix": ".test.js",
+      "testCommand": ""
+    }
+  },
+
+  "tdd": {
+    "testCommand": "",
+    "verifyCommand": null,
+    "reviewAfterGreen": true
+  },
+
+  "compoundReview": {
+    "baseBranch": "main",
+    "lenses": [
+      "security", "performance", "architecture", "over-engineering",
+      "error-handling", "test-quality", "data-integrity", "maintainability"
+    ],
+    "lensOverrides": {}
+  },
+
+  "cleanup": {
+    "tempFilePatterns": ["/tmp/compound-*"],
+    "pruneWorktrees": true
+  }
+}
