@@ -1,12 +1,12 @@
 {
   "name": "augmented-engineering",
-  "version": "1.1.0",
-  "description": "Implements compound engineering principles for Claude Code — session summaries, memory consolidation, multi-perspective code reviews, and system audits. Every session leaves your tools better than you found them.",
+  "version": "2.0.0",
+  "description": "Compound engineering for Claude Code — TDD cycles, verification framework, multi-perspective code review, ADR system, sprint planning, and session management. Every session leaves your tools better than you found them.",
   "author": {
     "name": "Brooks Johnson"
   },
   "homepage": "https://github.com/Augmented-Dev72/augmented-engineering",
   "repository": "https://github.com/Augmented-Dev72/augmented-engineering",
   "license": "MIT",
-  "keywords": ["compound-engineering", "session-management", "code-review", "memory", "skills", "hooks"]
+  "keywords": ["compound-engineering", "tdd", "verification", "code-review", "adr", "session-management", "skills", "hooks", "sprint-planning"]
 }
